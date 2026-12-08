@@ -7,6 +7,9 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHART = os.path.join(HERE, "..", "charts", "city_temperatures.png")
+SHOTS = os.path.join(HERE, "..", "screenshots")
+REPO = "https://github.com/zedaytech/city-weather-analyzer"
+SITE = "https://zedaytech.github.io/city-weather-analyzer/frontend/index.html"
 
 doc = Document()
 style = doc.styles["Normal"]
@@ -38,6 +41,13 @@ def code(text):
     r.font.name = "Consolas"
     r.font.size = Pt(9)
     return p
+
+
+def figure(path, caption, width=6.3):
+    if os.path.exists(path):
+        doc.add_picture(path, width=Inches(width))
+        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        para(caption, False, 9, WD_ALIGN_PARAGRAPH.CENTER)
 
 
 def table(header, rows):
@@ -114,8 +124,10 @@ doc.add_heading("2.1 Project Folder Structure", 2)
 code("city-weather-analyzer/\n"
      "├── frontend/        index.html, safety.html, css/style.css\n"
      "├── database/        schema.sql\n"
-     "├── python/          db_config.py, weather_db.py, weather_charts.py\n"
+     "├── python/          db_config.py, setup_database.py, weather_db.py,\n"
+     "│                    weather_charts.py\n"
      "├── charts/          city_temperatures.png\n"
+     "├── screenshots/     MySQL Workbench screenshots\n"
      "├── report/          Project_Report.docx\n"
      "└── README.md")
 
@@ -180,6 +192,20 @@ doc.add_paragraph(
     "GROUP BY makes them calculate separately for each city. Other queries in schema.sql "
     "find the hottest day overall and use HAVING to list cities with average above 37 °C.")
 
+doc.add_heading("4.4 Running the Queries in MySQL Workbench", 2)
+doc.add_paragraph(
+    "The database was created on MySQL Community Server 8.4 and checked in MySQL Workbench "
+    "using a connection to root@localhost:3306.")
+figure(os.path.join(SHOTS, "workbench_cities.jpg"), "Figure 1: SELECT * FROM cities")
+figure(os.path.join(SHOTS, "workbench_daily_weather.jpg"),
+       "Figure 2: SELECT * FROM daily_weather (29 readings)")
+figure(os.path.join(SHOTS, "workbench_summary_query.jpg"),
+       "Figure 3: MAX / MIN / AVG summary query result")
+doc.add_paragraph(
+    "Note: Karachi's average in Figure 3 is 36.9 °C instead of 36.6 °C because a new reading "
+    "for 8 June 2026 (39.5 °C, 70%) was inserted using the Python program (section 5). "
+    "This shows the aggregate functions update automatically when new data is added.")
+
 # ---------------- 5. Python ----------------
 doc.add_heading("5. Python + MySQL Integration", 1)
 doc.add_paragraph(
@@ -199,6 +225,12 @@ code("City             Max     Min     Avg  Humidity    Days\n"
      "Hyderabad       43.0    38.6    40.7       50%       7\n"
      "Karachi         41.0    33.5    36.6       71%       7\n"
      "Islamabad       39.5    33.8    36.3       45%       7")
+doc.add_paragraph("Inserting a new reading with option 1:")
+code("Enter city id: 1\n"
+     "Enter date (YYYY-MM-DD): 2026-06-08\n"
+     "Enter temperature (C): 39.5\n"
+     "Enter humidity (%): 70\n"
+     "Reading saved (row id 29).")
 
 # ---------------- 6. Visualization ----------------
 doc.add_heading("6. Data Visualization with Matplotlib", 1)
@@ -207,11 +239,7 @@ doc.add_paragraph(
     "one figure with two charts side by side. The left bar chart compares average "
     "temperature per city; the right line chart shows the daily trend with a dashed red "
     "line marking the 40 °C heatwave level.")
-if os.path.exists(CHART):
-    doc.add_picture(CHART, width=Inches(6.3))
-    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-    para("Figure 1: Side-by-side bar and line charts of city temperatures",
-         False, 9, WD_ALIGN_PARAGRAPH.CENTER)
+figure(CHART, "Figure 4: Side-by-side bar and line charts of city temperatures")
 doc.add_paragraph(
     "Observation: Lahore and Hyderabad are the hottest cities, while Karachi has lower "
     "temperatures but much higher humidity, which makes it feel hotter than the thermometer "
@@ -219,7 +247,10 @@ doc.add_paragraph(
 
 # ---------------- 7. Git ----------------
 doc.add_heading("7. Version Control (Git & GitHub)", 1)
-doc.add_paragraph("All project files were tracked with Git and pushed to GitHub. Commit history:")
+doc.add_paragraph("All project files were tracked with Git and pushed to GitHub.")
+para("Repository: " + REPO)
+para("Live website (GitHub Pages): " + SITE)
+doc.add_paragraph("Commit history:")
 table(["#", "Commit message"], [
     ["1", "Initial commit: project README and .gitignore"],
     ["2", "Add MySQL schema with Cities and Daily_Weather tables"],
@@ -227,9 +258,11 @@ table(["#", "Commit message"], [
     ["4", "Add Python script to insert and query weather data"],
     ["5", "Add Matplotlib bar and line chart visualization"],
     ["6", "Add MS Word project report"],
+    ["7", "Add setup script that creates the database from schema.sql"],
+    ["8", "Add MySQL Workbench screenshots to project report"],
 ])
 code("git init\ngit add .\ngit commit -m \"message\"\n"
-     "git remote add origin https://github.com/<username>/city-weather-analyzer.git\n"
+     "git remote add origin https://github.com/zedaytech/city-weather-analyzer.git\n"
      "git push -u origin main")
 
 # ---------------- 8. Conclusion ----------------
