@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 ~$*.docx
 .DS_Store
+
+# Private MySQL password - each person keeps their own copy
+python/db_local.py
