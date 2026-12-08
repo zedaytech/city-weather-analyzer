@@ -90,7 +90,7 @@ doc.add_paragraph(
 doc.add_heading("1.1 Objectives", 2)
 bullets([
     "Build a responsive Karachi climate awareness website using HTML and Bootstrap.",
-    "Design a MySQL database with Cities and Daily_Weather tables.",
+    "Design a MySQL database with Cities and Daily_Weather tables, filled with real weather data.",
     "Use MAX(), MIN() and AVG() aggregate queries to summarize weather data.",
     "Write a Python program that inserts new readings and queries summaries from MySQL.",
     "Visualize city temperatures with Matplotlib side-by-side bar and line charts.",
@@ -124,8 +124,9 @@ doc.add_heading("2.1 Project Folder Structure", 2)
 code("city-weather-analyzer/\n"
      "├── frontend/        index.html, safety.html, css/style.css\n"
      "├── database/        schema.sql\n"
-     "├── python/          db_config.py, setup_database.py, weather_db.py,\n"
-     "│                    weather_charts.py\n"
+     "├── data/            real_weather.csv (downloaded from Open-Meteo)\n"
+     "├── python/          db_config.py, fetch_real_data.py, setup_database.py,\n"
+     "│                    weather_db.py, weather_charts.py\n"
      "├── charts/          city_temperatures.png\n"
      "├── screenshots/     MySQL Workbench screenshots\n"
      "├── report/          Project_Report.docx\n"
@@ -166,45 +167,64 @@ table(["Column", "Type", "Description"], [
     ["weather_id", "INT, PK, AUTO_INCREMENT", "Unique reading number"],
     ["city_id", "INT, FOREIGN KEY", "Links to Cities.city_id"],
     ["record_date", "DATE", "Date of reading"],
-    ["temperature", "DECIMAL(4,1)", "Temperature in °C"],
-    ["humidity", "INT", "Humidity in %"],
+    ["temperature", "DECIMAL(4,1)", "Daily high temperature in °C"],
+    ["humidity", "INT", "Daily mean relative humidity in %"],
 ])
 doc.add_paragraph(
     "Relationship: one city has many daily readings (one-to-many). A UNIQUE(city_id, "
     "record_date) constraint stops two readings for the same city on the same day.")
 
-doc.add_heading("4.3 Aggregate Query", 2)
+doc.add_heading("4.3 Real Weather Data (Open-Meteo)", 2)
+doc.add_paragraph(
+    "The database holds real weather for 1–30 June 2026 (30 days × 4 cities = 120 readings). "
+    "The data comes from the free Open-Meteo Historical Weather API (open-meteo.com, licence "
+    "CC BY 4.0), which needs no API key. Open-Meteo values are calculated from weather "
+    "models and observations (ERA5 reanalysis) for each city's coordinates, so they can "
+    "differ slightly from a single weather station's readings.")
+bullets([
+    "python/fetch_real_data.py downloads the daily maximum temperature and daily mean "
+    "humidity for each city using the latitude and longitude stored in the Cities table.",
+    "It saves the raw data to data/real_weather.csv and writes the INSERT statements into "
+    "database/schema.sql.",
+    "python/setup_database.py then runs schema.sql to (re)create the database in MySQL.",
+])
+doc.add_paragraph(
+    "We store the daily HIGH temperature because it is what matters most for heat safety: "
+    "the 40 °C heatwave level is judged against the hottest part of the day.")
+
+doc.add_heading("4.4 Aggregate Query", 2)
 code("SELECT c.city_name,\n"
      "       MAX(w.temperature) AS max_temp,\n"
      "       MIN(w.temperature) AS min_temp,\n"
      "       ROUND(AVG(w.temperature),1) AS avg_temp\n"
      "FROM Cities c JOIN Daily_Weather w ON c.city_id = w.city_id\n"
      "GROUP BY c.city_name ORDER BY avg_temp DESC;")
-doc.add_paragraph("Result on sample data (1–7 June 2026):")
+doc.add_paragraph("Result on the real data (daily highs, 1–30 June 2026):")
 table(["City", "Max °C", "Min °C", "Avg °C", "Avg Humidity"], [
-    ["Lahore", "44.0", "38.0", "41.2", "38%"],
-    ["Hyderabad", "43.0", "38.6", "40.7", "50%"],
-    ["Karachi", "41.0", "33.5", "36.6", "71%"],
-    ["Islamabad", "39.5", "33.8", "36.3", "45%"],
+    ["Hyderabad", "46.6", "36.7", "39.6", "61%"],
+    ["Lahore", "43.6", "30.4", "37.5", "49%"],
+    ["Islamabad", "41.7", "29.8", "35.9", "46%"],
+    ["Karachi", "36.9", "31.8", "33.1", "73%"],
 ])
 doc.add_paragraph(
     "MAX() returns the largest value, MIN() the smallest and AVG() the mean of a column. "
     "GROUP BY makes them calculate separately for each city. Other queries in schema.sql "
     "find the hottest day overall and use HAVING to list cities with average above 37 °C.")
 
-doc.add_heading("4.4 Running the Queries in MySQL Workbench", 2)
+doc.add_heading("4.5 Running the Queries in MySQL Workbench", 2)
 doc.add_paragraph(
     "The database was created on MySQL Community Server 8.4 and checked in MySQL Workbench "
     "using a connection to root@localhost:3306.")
 figure(os.path.join(SHOTS, "workbench_cities.jpg"), "Figure 1: SELECT * FROM cities")
 figure(os.path.join(SHOTS, "workbench_daily_weather.jpg"),
-       "Figure 2: SELECT * FROM daily_weather (29 readings)")
+       "Figure 2: SELECT * FROM daily_weather (120 real readings)")
 figure(os.path.join(SHOTS, "workbench_summary_query.jpg"),
        "Figure 3: MAX / MIN / AVG summary query result")
 doc.add_paragraph(
-    "Note: Karachi's average in Figure 3 is 36.9 °C instead of 36.6 °C because a new reading "
-    "for 8 June 2026 (39.5 °C, 70%) was inserted using the Python program (section 5). "
-    "This shows the aggregate functions update automatically when new data is added.")
+    "Findings: Hyderabad was the hottest city (peak 46.6 °C on 11 June, 10 days at or "
+    "above 40 °C). Karachi never reached 40 °C (peak 36.9 °C on 11 June) because of the "
+    "sea breeze, but it had the highest humidity (73%), so its heat feels stronger than "
+    "the thermometer shows.")
 
 # ---------------- 5. Python ----------------
 doc.add_heading("5. Python + MySQL Integration", 1)
@@ -221,29 +241,32 @@ bullets([
 doc.add_paragraph("Sample output of option 2:")
 code("City             Max     Min     Avg  Humidity    Days\n"
      "------------------------------------------------------\n"
-     "Lahore          44.0    38.0    41.2       38%       7\n"
-     "Hyderabad       43.0    38.6    40.7       50%       7\n"
-     "Karachi         41.0    33.5    36.6       71%       7\n"
-     "Islamabad       39.5    33.8    36.3       45%       7")
-doc.add_paragraph("Inserting a new reading with option 1:")
+     "Hyderabad       46.6    36.7    39.6       61%      30\n"
+     "Lahore          43.6    30.4    37.5       49%      30\n"
+     "Islamabad       41.7    29.8    35.9       46%      30\n"
+     "Karachi         36.9    31.8    33.1       73%      30")
+doc.add_paragraph("Example: inserting the next day's real Karachi reading "
+                  "(1 July 2026, from Open-Meteo) with option 1:")
 code("Enter city id: 1\n"
-     "Enter date (YYYY-MM-DD): 2026-06-08\n"
-     "Enter temperature (C): 39.5\n"
-     "Enter humidity (%): 70\n"
-     "Reading saved (row id 29).")
+     "Enter date (YYYY-MM-DD): 2026-07-01\n"
+     "Enter temperature (C): 31.8\n"
+     "Enter humidity (%): 76\n"
+     "Reading saved (row id 121).")
 
 # ---------------- 6. Visualization ----------------
 doc.add_heading("6. Data Visualization with Matplotlib", 1)
 doc.add_paragraph(
     "weather_charts.py reads temperatures from MySQL and uses plt.subplots(1, 2) to create "
-    "one figure with two charts side by side. The left bar chart compares average "
-    "temperature per city; the right line chart shows the daily trend with a dashed red "
-    "line marking the 40 °C heatwave level.")
+    "one figure with two charts side by side. The left bar chart compares the average "
+    "daily high of each city; the right line chart shows the daily high for all 30 days "
+    "with a dashed red line marking the 40 °C heatwave level. If MySQL is not running, "
+    "the script reads the same data from data/real_weather.csv.")
 figure(CHART, "Figure 4: Side-by-side bar and line charts of city temperatures")
 doc.add_paragraph(
-    "Observation: Lahore and Hyderabad are the hottest cities, while Karachi has lower "
-    "temperatures but much higher humidity, which makes it feel hotter than the thermometer "
-    "shows. All cities peaked around 4–5 June.")
+    "Observation: all four cities peaked on 10–11 June, when Hyderabad, Lahore and "
+    "Islamabad were above 40 °C. Temperatures then dropped sharply on 12–13 June. Karachi "
+    "stayed in a narrow 32–37 °C band all month, showing how the sea keeps coastal "
+    "temperatures stable but humid.")
 
 # ---------------- 7. Git ----------------
 doc.add_heading("7. Version Control (Git & GitHub)", 1)
@@ -260,6 +283,7 @@ table(["#", "Commit message"], [
     ["6", "Add MS Word project report"],
     ["7", "Add setup script that creates the database from schema.sql"],
     ["8", "Add MySQL Workbench screenshots to project report"],
+    ["9", "Replace sample data with real June 2026 weather from Open-Meteo"],
 ])
 code("git init\ngit add .\ngit commit -m \"message\"\n"
      "git remote add origin https://github.com/zedaytech/city-weather-analyzer.git\n"
@@ -274,7 +298,7 @@ doc.add_paragraph(
     "database, plot charts with Matplotlib and collaborate using Git.")
 doc.add_heading("8.1 Future Improvements", 2)
 bullets([
-    "Fetch live weather from an online weather API instead of manual entry.",
+    "Fetch today's weather automatically every day so the website shows live values.",
     "Show charts and metrics on the website dynamically from the database.",
     "Send SMS/email alerts when temperature crosses 40 °C.",
 ])

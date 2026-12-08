@@ -7,8 +7,10 @@ ICT Lab Project – Karachi Climate Awareness
 
 ```
 frontend/   index.html (landing page), safety.html (safety tips + map), css/style.css
-database/   schema.sql  – Cities & Daily_Weather tables, sample data, MAX/MIN/AVG queries
-python/     db_config.py, weather_db.py (insert + query), weather_charts.py (Matplotlib)
+database/   schema.sql  – Cities & Daily_Weather tables, real June 2026 data, MAX/MIN/AVG queries
+data/       real_weather.csv – raw data downloaded from Open-Meteo
+python/     db_config.py, fetch_real_data.py, setup_database.py,
+            weather_db.py (insert + query), weather_charts.py (Matplotlib)
 charts/     city_temperatures.png – generated bar + line chart
 report/     Project_Report.docx, make_report.py
 ```
@@ -27,7 +29,16 @@ report/     Project_Report.docx, make_report.py
    python weather_db.py        # menu: insert reading / show summary / show readings
    python weather_charts.py    # draws side-by-side bar + line charts
    ```
-   If MySQL is not running, `weather_charts.py` falls back to built-in sample data.
+   If MySQL is not running, `weather_charts.py` reads `data/real_weather.csv` instead.
+
+## Data
+Real daily weather for 1–30 June 2026 (daily high temperature and mean humidity) from the
+[Open-Meteo Historical Weather API](https://open-meteo.com/) (CC BY 4.0). To download it again:
+```
+cd python
+python fetch_real_data.py     # downloads data, updates schema.sql
+python setup_database.py      # reloads MySQL
+```
 
 ## Technologies
 HTML5 · Bootstrap 5 · MySQL · Python 3 · mysql-connector-python · Matplotlib · MS Word · Git/GitHub
