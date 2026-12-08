@@ -1,0 +1,25 @@
+/* Custom styles for Karachi Climate Awareness site */
+
+.hero {
+  background: linear-gradient(135deg, #b31217 0%, #e52d27 45%, #f7971e 100%);
+}
+
+.today-card {
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(6px);
+}
+
+.metric-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.metric-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.metric-value {
+  font-size: 2.2rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
